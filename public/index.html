@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Captura NFS-e | MB Contabilidade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script>
+        function mostrarAba(abaId) {
+            document.querySelectorAll('.aba-conteudo').forEach(el => el.classList.add('hidden'));
+            document.getElementById(abaId).classList.remove('hidden');
+            
+            document.querySelectorAll('.menu-item').forEach(el => el.classList.remove('bg-gray-700', 'border-l-4', 'border-blue-500'));
+            document.getElementById('btn-' + abaId).classList.add('bg-gray-700', 'border-l-4', 'border-blue-500');
+        }
+    </script>
+</head>
+<body class="bg-gray-100 flex h-screen overflow-hidden font-sans" onload="carregarDadosIniciais()">
+
+    <aside class="w-64 bg-gray-900 text-white flex flex-col">
+        <div class="p-6 border-b border-gray-800">
+            <h1 class="text-xl font-bold text-blue-400"><i class="fas fa-robot mr-2"></i>NFS-e Bot</h1>
+            <p class="text-xs text-gray-400 mt-1">MB Contabilidade - v3.1</p>
+        </div>
+        <nav class="flex-1 px-2 py-4 space-y-2">
+            <button id="btn-dashboard" onclick="mostrarAba('dashboard')" class="menu-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-md bg-gray-700 border-l-4 border-blue-500 transition-colors">
+                <i class="fas fa-chart-line w-6"></i> Dashboard
+            </button>
+            <button id="btn-clientes" onclick="mostrarAba('clientes')" class="menu-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-md hover:bg-gray-800 transition-colors">
+                <i class="fas fa-building w-6"></i> Clientes / NSU
+            </button>
+            <button id="btn-config" onclick="mostrarAba('config')" class="menu-item w-full flex items-center px-4 py-3 text-sm font-medium rounded-md hover:bg-gray-800 transition-colors">
+                <i class="fas fa-cog w-6"></i> Configurações
+            </button>
+        </nav>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-8 relative">
+        
+        <div id="toast" class="hidden fixed top-5 right-5 bg-green-500 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50">
+            <i class="fas fa-check-circle mr-2"></i> <span id="toastMsg">Sucesso!</span>
+        </div>
+
+        <section id="dashboard" class="aba-conteudo">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Painel de Captura</h2>
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 mb-6">
+                <div class="flex items-end gap-4">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Competência (Mês/Ano)</label>
+                        <input type="text" id="inputCompetencia" placeholder="Ex: 02/2026" class="w-full border border-gray-300 rounded-md px-4 py-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <button onclick="iniciarRobo()" id="btnIniciar" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-medium flex items-center">
+                        <i class="fas fa-play mr-2"></i> Iniciar Captura
+                    </button>
+                </div>
+            </div>
+            <div class="bg-gray-900 rounded-lg shadow-sm border border-gray-800 flex flex-col h-96">
+                <div class="px-4 py-2 border-b border-gray-700 bg-gray-800 rounded-t-lg text-sm text-gray-300 font-mono">
+                    <i class="fas fa-terminal text-gray-400 mr-2"></i> Terminal de Execução
+                </div>
+                <div id="terminal-logs" class="p-4 font-mono text-sm text-green-400 overflow-y-auto flex-1 whitespace-pre-line">Aguardando comando...</div>
+            </div>
+        </section>
+
+        <section id="clientes" class="aba-conteudo hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Gerenciamento de Clientes</h2>
+                <button onclick="abrirModalCliente()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-md font-medium text-sm flex items-center">
+                    <i class="fas fa-plus mr-2"></i> Novo Cliente
+                </button>
+            </div>
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Empresa</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">CNPJ</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Certificado PFX</th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Último NSU</th>
+                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="tabela-clientes">
+                        </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section id="config" class="aba-conteudo hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Configurações do Sistema</h2>
+            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-200 max-w-2xl space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Caminho da Pasta de Certificados</label>
+                    <input type="text" id="inputPastaCertificados" placeholder="./certificados/" class="w-full px-3 py-2 border rounded-md outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Caminho para Salvar as Notas Baixadas</label>
+                    <input type="text" id="inputPastaDestino" placeholder="./notas_baixadas/" class="w-full px-3 py-2 border rounded-md outline-none focus:border-blue-500">
+                </div>
+                <div class="pt-4 border-t border-gray-200">
+                    <button onclick="salvarConfig()" class="bg-gray-800 hover:bg-gray-900 text-white px-6 py-2 rounded-md font-medium">
+                        Salvar Configurações
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div id="modalNovoCliente" class="hidden fixed inset-0 bg-gray-900 bg-opacity-50 flex justify-center items-center z-50">
+            <div class="bg-white p-6 rounded-lg shadow-xl w-96">
+                <h3 id="tituloModal" class="text-xl font-bold text-gray-800 mb-4">Cadastrar Empresa</h3>
+                <div class="space-y-3">
+                    <input type="text" id="cliNome" placeholder="Nome da Empresa" class="w-full px-3 py-2 border rounded focus:border-blue-500 outline-none">
+                    <input type="text" id="cliCnpj" placeholder="CNPJ (Somente Números)" class="w-full px-3 py-2 border rounded focus:border-blue-500 outline-none">
+                    <input type="text" id="cliPfx" placeholder="Nome do arquivo (ex: empresa.pfx)" class="w-full px-3 py-2 border rounded focus:border-blue-500 outline-none">
+                    <input type="password" id="cliSenha" placeholder="Senha do Certificado" class="w-full px-3 py-2 border rounded focus:border-blue-500 outline-none">
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button onclick="fecharModalCliente()" class="px-4 py-2 text-gray-600 bg-gray-200 hover:bg-gray-300 rounded font-medium">Cancelar</button>
+                    <button onclick="salvarCliente()" class="px-4 py-2 text-white bg-blue-600 hover:bg-blue-700 rounded font-medium">Salvar</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Variável global para guardar os clientes na tela e saber se estamos editando
+        let clientesAtuais = [];
+        let cnpjSendoEditado = null; 
+
+        // --- FUNÇÕES DE INTERFACE (TOAST) ---
+        function mostrarToast(mensagem, cor = 'bg-green-500') {
+            const toast = document.getElementById('toast');
+            toast.className = `hidden fixed top-5 right-5 text-white px-6 py-3 rounded shadow-lg transition-opacity duration-300 z-50 ${cor}`;
+            document.getElementById('toastMsg').innerText = mensagem;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+
+        // --- CARREGAMENTO INICIAL ---
+        async function carregarDadosIniciais() {
+            const resConfig = await fetch('/api/config');
+            const config = await resConfig.json();
+            document.getElementById('inputPastaCertificados').value = config.pastaCertificados;
+            document.getElementById('inputPastaDestino').value = config.pastaDestino;
+
+            carregarTabelaClientes();
+        }
+
+        // --- LÓGICA DE CONFIGURAÇÕES ---
+        async function salvarConfig() {
+            const pastaCertificados = document.getElementById('inputPastaCertificados').value;
+            const pastaDestino = document.getElementById('inputPastaDestino').value;
+
+            const res = await fetch('/api/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pastaCertificados, pastaDestino })
+            });
+            const data = await res.json();
+            if(data.sucesso) mostrarToast(data.mensagem);
+        }
+
+        // --- LÓGICA DE CLIENTES E NSU ---
+        async function carregarTabelaClientes() {
+            const [resClientes, resNsu] = await Promise.all([
+                fetch('/api/clientes'),
+                fetch('/api/nsu')
+            ]);
+            
+            clientesAtuais = await resClientes.json();
+            const controleNsu = await resNsu.json();
+            
+            const tabela = document.getElementById('tabela-clientes');
+            tabela.innerHTML = ''; 
+
+            clientesAtuais.forEach(cli => {
+                const nsuAtual = controleNsu[cli.cnpj] || 0;
+                
+                tabela.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${cli.nome}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${cli.cnpj}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${cli.pfx}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-bold text-gray-700">${nsuAtual}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm">
+                            <button onclick="editarCliente('${cli.cnpj}')" class="text-indigo-600 hover:text-indigo-900 mx-2" title="Editar">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="excluirCliente('${cli.cnpj}')" class="text-red-600 hover:text-red-900 mx-2" title="Excluir">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                            <button onclick="resetarNsu('${cli.cnpj}')" class="text-orange-500 hover:text-orange-700 mx-2" title="Zerar Fila">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        // ABRIR MODAL (Serve para Novo e para Editar)
+        function abrirModalCliente(cnpj = null) { 
+            cnpjSendoEditado = cnpj;
+            
+            if (cnpj) {
+                // Modo Edição: Preenche os dados
+                document.getElementById('tituloModal').innerText = "Editar Empresa";
+                const cliente = clientesAtuais.find(c => c.cnpj === cnpj);
+                document.getElementById('cliNome').value = cliente.nome;
+                document.getElementById('cliCnpj').value = cliente.cnpj;
+                document.getElementById('cliPfx').value = cliente.pfx;
+                document.getElementById('cliSenha').value = cliente.senha;
+            } else {
+                // Modo Novo: Limpa os dados
+                document.getElementById('tituloModal').innerText = "Cadastrar Empresa";
+                document.getElementById('cliNome').value = '';
+                document.getElementById('cliCnpj').value = '';
+                document.getElementById('cliPfx').value = '';
+                document.getElementById('cliSenha').value = '';
+            }
+            
+            document.getElementById('modalNovoCliente').classList.remove('hidden'); 
+        }
+        
+        function fecharModalCliente() { 
+            document.getElementById('modalNovoCliente').classList.add('hidden'); 
+        }
+
+        function editarCliente(cnpj) {
+            abrirModalCliente(cnpj);
+        }
+
+        async function excluirCliente(cnpj) {
+            if(!confirm("Tem certeza que deseja excluir esta empresa do sistema?")) return;
+
+            const res = await fetch(`/api/clientes/${cnpj}`, { method: 'DELETE' });
+            const data = await res.json();
+            
+            if(data.sucesso) {
+                mostrarToast(data.mensagem);
+                carregarTabelaClientes(); 
+            }
+        }
+
+        async function salvarCliente() {
+            const nome = document.getElementById('cliNome').value;
+            const cnpj = document.getElementById('cliCnpj').value;
+            const pfx = document.getElementById('cliPfx').value;
+            const senha = document.getElementById('cliSenha').value;
+
+            if(!nome || !cnpj || !pfx || !senha) return alert("Preencha todos os campos!");
+
+            // Define se é para criar (POST) ou atualizar (PUT)
+            const metodo = cnpjSendoEditado ? 'PUT' : 'POST';
+            const url = cnpjSendoEditado ? `/api/clientes/${cnpjSendoEditado}` : '/api/clientes';
+
+            const res = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome, cnpj, pfx, senha })
+            });
+
+            const data = await res.json();
+            if(data.sucesso) {
+                fecharModalCliente();
+                mostrarToast(data.mensagem);
+                carregarTabelaClientes(); 
+            }
+        }
+
+        async function resetarNsu(cnpj) {
+            if(!confirm("Tem certeza? Isso fará o robô reler todo o histórico desta empresa na próxima captura.")) return;
+
+            const res = await fetch('/api/nsu/reset', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ cnpj })
+            });
+            const data = await res.json();
+            
+            if(data.sucesso) {
+                mostrarToast(data.mensagem, 'bg-orange-500');
+                carregarTabelaClientes(); 
+            }
+        }
+
+        // --- LÓGICA DO MOTOR (DASHBOARD) ---
+        const terminal = document.getElementById('terminal-logs');
+        const eventSource = new EventSource('/api/logs');
+        
+        eventSource.onmessage = function(event) {
+            terminal.innerHTML += `\n${event.data}`;
+            terminal.scrollTop = terminal.scrollHeight;
+        };
+
+        async function iniciarRobo() {
+            const comp = document.getElementById('inputCompetencia').value;
+            if(!comp) return alert("Digite a competência!");
+
+            document.getElementById('btnIniciar').disabled = true;
+            document.getElementById('btnIniciar').classList.add('opacity-50');
+            terminal.innerHTML = "A conectar ao servidor...";
+
+            await fetch('/api/capturar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ competencia: comp })
+            });
+            
+            setTimeout(() => {
+                document.getElementById('btnIniciar').disabled = false;
+                document.getElementById('btnIniciar').classList.remove('opacity-50');
+                carregarTabelaClientes();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

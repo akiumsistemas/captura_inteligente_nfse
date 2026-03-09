@@ -1,0 +1,14 @@
+# Pastas geradas automaticamente
+node_modules/
+certificados/
+notas_baixadas/
+
+# Bancos de dados locais (Não subir dados reais de clientes)
+config.json
+clientes.json
+controle_nsu.json
+database_notas.json
+
+# Outros
+.env
+*.pfx

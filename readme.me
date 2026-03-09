@@ -1,0 +1,59 @@
+# 🤖 Captura Inteligente NFS-e - MB Contabilidade (Web Edition)
+
+Um sistema completo, operado via Interface Web Local, para automação fiscal e captura em lote de Notas Fiscais de Serviço Eletrônicas (NFS-e) diretamente do Ambiente de Dados Nacional (ADN) do Governo Federal Brasileiro.
+
+Este projeto evoluiu de um script CLI para uma arquitetura moderna baseada em servidor local (Node.js + Express) com interface limpa (HTML + Tailwind CSS) e banco de dados local em JSON (Livro Caixa).
+
+## ✨ Funcionalidades
+
+* **Interface Web Integrada:** Controle tudo pelo navegador, sem precisar digitar comandos no terminal.
+* **Cadastro Dinâmico de Clientes:** Adicione, edite ou remova empresas e certificados diretamente pela interface (`clientes.json`).
+* **Sincronização Contínua (Livro Caixa):** O robô possui um banco de dados interno (`database_notas.json`). Ele baixa as notas da fila do Governo sem perder o histórico e permite a geração de relatórios precisos a qualquer momento.
+* **Auditoria de Numeração (Gaps):** O sistema detecta automaticamente se o cliente pulou alguma numeração de nota fiscal prestada.
+* **Relatórios Excel Gerenciais:** Gera relatórios detalhados contendo o resumo financeiro do mês alvo e a extração completa de Emitentes e Tomadores.
+* **Streaming de Logs (SSE):** Acompanhe o trabalho do robô em tempo real através do terminal virtual embutido no navegador.
+
+## 🛠️ Tecnologias Utilizadas
+
+* **Backend:** Node.js, Express.js
+* **Frontend:** HTML5, Javascript Vanilla, Tailwind CSS
+* **Manipulação de Dados:** `axios` (Requisições), `fast-xml-parser` (Leitura de XML), `exceljs` (Relatórios)
+* **Arquitetura de Dados:** JSON Database Local
+
+## 📦 Como Instalar
+
+1. Certifique-se de ter o **Node.js** instalado na sua máquina.
+2. Clone este repositório:
+   ```bash
+   git clone [https://github.com/SEU-USUARIO/captura-inteligente-nfse.git](https://github.com/SEU-USUARIO/captura-inteligente-nfse.git)
+Acesse a pasta do projeto e instale as dependências:
+
+Bash
+cd captura-inteligente-nfse
+npm install
+🚀 Como Usar
+Opção 1: Via atalho (Apenas Windows)
+Dê um duplo clique no arquivo Iniciar_Robo.bat. Ele iniciará o servidor nos bastidores com as flags de criptografia necessárias e abrirá o navegador automaticamente.
+
+Opção 2: Via Terminal
+Execute o comando abaixo na raiz do projeto:
+
+Bash
+node --openssl-legacy-provider servidor.js
+Em seguida, acesse http://localhost:3000 no seu navegador.
+
+⚙️ Configuração Inicial (Primeiro Uso)
+Ao abrir a interface pela primeira vez:
+
+Vá até a aba Configurações e defina:
+
+A pasta onde você guarda os certificados físicos (Ex: C:/certificados/).
+
+A pasta onde deseja salvar os XMLs e planilhas (Ex: C:/notas_baixadas/).
+
+Vá até a aba Clientes / NSU e cadastre as empresas informando o CNPJ e o nome do arquivo .pfx correspondente.
+
+No Dashboard, digite a competência desejada e inicie a captura. O robô criará a estrutura de pastas e o Livro Caixa automaticamente.
+
+⚠️ Manutenção e NSU
+O sistema controla o Número Sequencial Único (NSU) do Governo Federal para não baixar arquivos repetidos. Caso precise forçar o robô a realizar uma varredura completa no histórico retroativo de um cliente, utilize o botão laranja "Resetar Fila" na aba de Clientes antes de iniciar uma nova captura.
